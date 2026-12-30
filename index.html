@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Christian Freude — Computer Graphics Researcher</title>
+  <meta name="description"
+    content="Christian Freude — PhD student and researcher in computer graphics at TU Wien. Monte Carlo rendering and denoising, radiative thermal simulation, real-time rendering.">
+  <meta property="og:title" content="Christian Freude — Computer Graphics Researcher">
+  <meta property="og:description"
+    content="PhD student and researcher in computer graphics at TU Wien. Monte Carlo rendering, denoising, radiative thermal simulation.">
+  <meta property="og:image" content="https://cfreude.github.io/assets/img/sakai-2026-mm.png">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon"
+    href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="18" fill="%230e1219"/><circle cx="38" cy="42" r="20" fill="%23ffb45e" opacity=".9"/><circle cx="62" cy="58" r="20" fill="%235eead4" opacity=".55"/></svg>'>
+  <style>
+    :root {
+      --bg: #0a0d12;
+      --bg2: #0d1118;
+      --card: #121826;
+      --card2: #161e2e;
+      --line: rgba(255, 255, 255, .075);
+      --ink: #e9edf3;
+      --mut: #93a0b4;
+      --dim: #5c6a80;
+      --amber: #ffb45e;
+      --teal: #5eead4;
+      --rose: #f78c8c;
+      --maxw: 1120px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 76px
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+      background: rgba(255, 180, 94, .3)
+    }
+
+    a {
+      color: var(--teal);
+      text-decoration: none
+    }
+
+    a:hover {
+      text-decoration: underline
+    }
+
+    .wrap {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 0 24px
+    }
+
+    .mono {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace
+    }
+
+    /* ---------- noise + vignette overlay ---------- */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: .5;
+      background:
+        radial-gradient(1200px 800px at 85% -10%, rgba(255, 180, 94, .07), transparent 60%),
+        radial-gradient(1000px 700px at 0% 110%, rgba(94, 234, 212, .05), transparent 60%);
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: .05;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    main {
+      position: relative;
+      z-index: 1
+    }
+
+    /* ---------- nav ---------- */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+      background: rgba(10, 13, 18, .72);
+      border-bottom: 1px solid var(--line)
+    }
+
+    nav .wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px
+    }
+
+    .logo {
+      font-weight: 700;
+      letter-spacing: .04em;
+      color: var(--ink);
+      font-size: 15px
+    }
+
+    .logo b {
+      color: var(--amber)
+    }
+
+    nav .links {
+      display: flex;
+      gap: 22px;
+      font-size: 14px
+    }
+
+    nav .links a {
+      color: var(--mut)
+    }
+
+    nav .links a:hover {
+      color: var(--ink);
+      text-decoration: none
+    }
+
+    @media(max-width:640px) {
+      nav .wrap {
+        flex-direction: column;
+        gap: 6px;
+        padding-bottom: 8px
+      }
+
+      nav .links {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 2px 14px
+      }
+
+      nav .links a {
+        font-size: .78rem;
+        padding: 4px 2px
+      }
+
+      html {
+        scroll-padding-top: 130px
+      }
+    }
+
+    /* ---------- hero ---------- */
+    header {
+      padding: 150px 0 90px;
+      position: relative;
+      overflow: hidden
+    }
+
+    header .grid-lines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: .35;
+      background-image: linear-gradient(rgba(255, 255, 255, .028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, .028) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(800px 500px at 20% 20%, #000 30%, transparent 75%);
+      -webkit-mask-image: radial-gradient(800px 500px at 20% 20%, #000 30%, transparent 75%)
+    }
+
+    header .wrap {
+      position: relative;
+      z-index: 1
+    }
+
+    .kicker {
+      font-size: 13px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 18px
+    }
+
+    h1 {
+      font-size: clamp(44px, 7vw, 76px);
+      line-height: 1.04;
+      font-weight: 800;
+      letter-spacing: -.02em
+    }
+
+    h1 .grad {
+      background: linear-gradient(92deg, var(--amber) 10%, var(--teal) 90%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent
+    }
+
+    .tagline {
+      max-width: 640px;
+      color: var(--mut);
+      font-size: 19px;
+      margin-top: 22px
+    }
+
+    header .portrait {
+      position: absolute;
+      top: 4px;
+      right: 24px;
+      width: 172px;
+      height: 172px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      box-shadow: 0 0 0 6px rgba(255, 178, 84, .08), 0 18px 50px rgba(0, 0, 0, .5)
+    }
+
+    header .wrap {
+      padding-right: calc(24px + 196px)
+    }
+
+    /* reserve portrait lane at all widths */
+    @media(max-width:960px) {
+      header .portrait {
+        width: 116px;
+        height: 116px
+      }
+
+      header .wrap {
+        padding-right: calc(24px + 140px)
+      }
+    }
+
+    @media(max-width:640px) {
+      header .portrait {
+        width: 84px;
+        height: 84px;
+        top: 8px;
+        right: 16px
+      }
+
+      header .wrap {
+        padding-right: calc(16px + 104px)
+      }
+    }
+
+    .tagline b {
+      color: var(--ink);
+      font-weight: 600
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 26px
+    }
+
+    .chip {
+      font-size: 13px;
+      color: var(--mut);
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      padding: 5px 14px;
+      background: rgba(255, 255, 255, .02)
+    }
+
+    .cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 34px
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14.5px;
+      font-weight: 600;
+      padding: 11px 20px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      background: var(--card);
+      transition: .18s
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, .18);
+      text-decoration: none
+    }
+
+    .btn.primary {
+      background: linear-gradient(92deg, var(--amber), #ff9640);
+      color: #1a1206;
+      border: none
+    }
+
+    .btn.primary:hover {
+      filter: brightness(1.08)
+    }
+
+    /* ---------- sections ---------- */
+    section {
+      padding: 80px 0
+    }
+
+    .sec-label {
+      font-size: 13px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 10px
+    }
+
+    h2 {
+      font-size: 32px;
+      font-weight: 750;
+      letter-spacing: -.01em;
+      margin-bottom: 14px
+    }
+
+    .sec-intro {
+      color: var(--mut);
+      max-width: 680px;
+      margin-bottom: 38px
+    }
+
+    /* about grid */
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 44px
+    }
+
+    @media(max-width:840px) {
+      .about-grid {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .about-grid p {
+      color: var(--mut);
+      margin-bottom: 16px
+    }
+
+    .about-grid p b {
+      color: var(--ink)
+    }
+
+    .facts {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--card);
+      padding: 6px 22px
+    }
+
+    .fact {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 14.5px
+    }
+
+    .fact:last-child {
+      border-bottom: none
+    }
+
+    .fact span:first-child {
+      color: var(--dim)
+    }
+
+    .fact span:last-child {
+      color: var(--ink);
+      text-align: right
+    }
+
+    /* focus cards */
+    .focus {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-top: 44px
+    }
+
+    @media(max-width:940px) {
+      .focus {
+        grid-template-columns: repeat(2, 1fr)
+      }
+    }
+
+    @media(max-width:520px) {
+      .focus {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .fcard {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 22px;
+      background: linear-gradient(180deg, var(--card), var(--bg2));
+      transition: .2s
+    }
+
+    .fcard:hover {
+      transform: translateY(-3px);
+      border-color: rgba(255, 180, 94, .35)
+    }
+
+    .fcard h3 {
+      font-size: 16px;
+      margin-bottom: 8px;
+      font-weight: 650
+    }
+
+    .fcard p {
+      font-size: 13.5px;
+      color: var(--mut);
+      line-height: 1.55
+    }
+
+    /* ---------- publications ---------- */
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 30px
+    }
+
+    .fbtn {
+      font-size: 13.5px;
+      padding: 7px 16px;
+      border-radius: 99px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--mut);
+      cursor: pointer;
+      transition: .15s;
+      font-family: inherit
+    }
+
+    .fbtn:hover {
+      color: var(--ink);
+      border-color: rgba(255, 255, 255, .2)
+    }
+
+    .fbtn.on {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+      font-weight: 600
+    }
+
+    .pubs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px
+    }
+
+    @media(max-width:880px) {
+      .pubs {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .pub {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      transition: .2s
+    }
+
+    .pub:hover {
+      transform: translateY(-3px);
+      border-color: rgba(255, 255, 255, .16);
+      box-shadow: 0 18px 50px -18px rgba(0, 0, 0, .7)
+    }
+
+    .pub .thumb {
+      aspect-ratio: 16/9;
+      overflow: hidden;
+      background: #05070b;
+      position: relative
+    }
+
+    .pub .thumb .bg {
+      position: absolute;
+      inset: -14%;
+      background-size: cover;
+      background-position: center;
+      filter: blur(26px) brightness(.5) saturate(1.15);
+      transform: scale(1.06)
+    }
+
+    .pub .thumb img {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block
+    }
+
+    .pub .body {
+      padding: 20px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1
+    }
+
+    .badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap
+    }
+
+    .yr {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--amber);
+      letter-spacing: .06em
+    }
+
+    .venue {
+      font-size: 12px;
+      color: var(--mut);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 2px 9px
+    }
+
+    .pub h3 {
+      font-size: 18.5px;
+      line-height: 1.35;
+      font-weight: 700;
+      letter-spacing: -.01em
+    }
+
+    .authors {
+      font-size: 13.5px;
+      color: var(--mut);
+      line-height: 1.5
+    }
+
+    .authors b {
+      color: var(--ink);
+      font-weight: 650
+    }
+
+    .plinks {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: auto;
+      padding-top: 8px
+    }
+
+    .pl {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 13px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      background: rgba(255, 255, 255, .03);
+      transition: .15s
+    }
+
+    .pl:hover {
+      background: rgba(255, 180, 94, .14);
+      border-color: rgba(255, 180, 94, .4);
+      color: var(--amber);
+      text-decoration: none
+    }
+
+    .pl.code:hover {
+      color: var(--teal);
+      border-color: rgba(94, 234, 212, .4);
+      background: rgba(94, 234, 212, .1)
+    }
+
+    /* other works list */
+    .mini {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 22px
+    }
+
+    .mini a {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 18px;
+      color: var(--mut);
+      font-size: 14.5px;
+      background: var(--card);
+      transition: .15s
+    }
+
+    .mini a:hover {
+      color: var(--ink);
+      border-color: rgba(255, 255, 255, .2);
+      text-decoration: none
+    }
+
+    .mini img {
+      width: 74px;
+      height: 42px;
+      object-fit: cover;
+      border-radius: 6px
+    }
+
+    /* ---------- code ---------- */
+    .repos {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px
+    }
+
+    @media(max-width:940px) {
+      .repos {
+        grid-template-columns: repeat(2, 1fr)
+      }
+    }
+
+    @media(max-width:600px) {
+      .repos {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .repo {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: .2s
+    }
+
+    .repo:hover {
+      transform: translateY(-3px);
+      border-color: rgba(94, 234, 212, .35)
+    }
+
+    .repo .rname {
+      font-weight: 650;
+      font-size: 14.5px;
+      color: var(--ink);
+      word-break: break-word
+    }
+
+    .repo:hover .rname {
+      color: var(--teal)
+    }
+
+    .repo p {
+      font-size: 13px;
+      color: var(--mut);
+      line-height: 1.55;
+      flex: 1
+    }
+
+    .repo .meta {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      font-size: 12.5px;
+      color: var(--dim)
+    }
+
+    .langdot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+      vertical-align: -1px
+    }
+
+    /* ---------- timeline ---------- */
+    .tl-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px
+    }
+
+    @media(max-width:840px) {
+      .tl-grid {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .tl {
+      position: relative;
+      padding-left: 26px
+    }
+
+    .tl::before {
+      content: "";
+      position: absolute;
+      left: 5px;
+      top: 6px;
+      bottom: 6px;
+      width: 1px;
+      background: linear-gradient(var(--amber), var(--teal), transparent)
+    }
+
+    .tl-item {
+      position: relative;
+      padding-bottom: 30px
+    }
+
+    .tl-item:last-child {
+      padding-bottom: 0
+    }
+
+    .tl-item::before {
+      content: "";
+      position: absolute;
+      left: -25px;
+      top: 7px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--bg);
+      border: 2px solid var(--amber)
+    }
+
+    .tl-item .t {
+      font-size: 12.5px;
+      color: var(--amber);
+      font-weight: 700;
+      letter-spacing: .05em
+    }
+
+    .tl-item h3 {
+      font-size: 16px;
+      margin: 3px 0 2px;
+      font-weight: 650
+    }
+
+    .tl-item .s {
+      font-size: 13.5px;
+      color: var(--mut)
+    }
+
+    /* ---------- footer ---------- */
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 46px 0 60px;
+      margin-top: 40px
+    }
+
+    footer .wrap {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      align-items: center
+    }
+
+    footer .fl {
+      display: flex;
+      gap: 20px;
+      font-size: 14px
+    }
+
+    footer .fl a {
+      color: var(--mut)
+    }
+
+    footer .fl a:hover {
+      color: var(--ink)
+    }
+
+    footer small {
+      color: var(--dim)
+    }
+  </style>
+</head>
+
+<body>
+
+  <nav>
+    <div class="wrap">
+      <a class="logo" href="#top">Christian Freude</a>
+      <div class="links">
+        <a href="#about">About</a>
+        <a href="#publications">Publications</a>
+        <a href="#code">Code</a>
+        <a href="#cv">CV</a>
+      </div>
+    </div>
+  </nav>
+
+  <header id="top">
+    <div class="grid-lines"></div>
+    <div class="wrap">
+      <img class="portrait" src="assets/img/portrait.jpg" alt="Portrait of Christian Freude">
+      <div class="kicker mono">Computer Graphics · TU Wien</div>
+      <h1>Christian Freude</h1>
+      <p class="tagline">Project assistant and PhD student at the <b>Research Unit of Computer Graphics,
+          Institute of Visual Computing &amp; Human-Centered Technology, TU Wien</b>.
+        My work includes <b>Monte Carlo rendering</b> and <b>radiative thermal simulation</b>,
+        with sidequests in <b>real-time rendering</b>, <b>applied statistics</b> and <b>artistic projects</b>.
+      </p>
+      <div class="chips">
+        <span class="chip">Monte Carlo Rendering</span>
+        <span class="chip">Thermal Simulation</span>
+        <span class="chip">Statistic Evaluation</span>
+        <span class="chip">Artistic Projects</span>
+        <span class="chip">Real-Time PBR</span>
+      </div>
+      <div class="cta">
+        <a class="btn primary" href="#publications">Publications</a>
+        <a class="btn" href="https://www.cg.tuwien.ac.at/staff/ChristianFreude" target="_blank" rel="noopener">TU
+          Wien</a>
+        <a class="btn" href="https://github.com/cfreude" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn" href="https://orcid.org/0000-0002-4224-4105" target="_blank" rel="noopener">ORCID</a>
+        <a class="btn" href="https://scholar.google.de/citations?user=3257tLgAAAAJ" target="_blank"
+          rel="noopener">Google Scholar</a>
+        <a class="btn" href="https://www.imdb.com/name/nm16332591/" target="_blank" rel="noopener">IMDb</a>
+        <a class="btn" href="assets/cv.pdf" target="_blank" rel="noopener">CV (PDF)</a>
+        <a class="btn" id="mailbtn" href="#">Email</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <section id="about">
+      <div class="wrap">
+        <div class="sec-label">About</div>
+        <h2>Research</h2>
+        <div class="about-grid">
+          <div>
+            <p>My research focuses on <b>physically-based Monte Carlo rendering</b> and heat simulation via <b>thermal
+                radiative transport</b>.
+              Additionally, I work on <b>statistical approaches</b> for the evaluation of Monte Carlo rendering,
+              <b>path guiding</b>, and real-time <b>subsurface scattering</b>,
+              alongside artistic projects including interactive <b>art installations</b> and <b>analog stereoscopic
+                film</b> production.
+            </p>
+          </div>
+          <div class="facts">
+            <div class="fact"><span>Position</span><span>PhD Student / Project Assistant</span></div>
+            <div class="fact"><span>Institution</span><span>TU Wien · CG Unit</span></div>
+            <div class="fact"><span>ORCID</span><span><a href="https://orcid.org/0000-0002-4224-4105" target="_blank"
+                  rel="noopener">0000-0002-4224-4105</a></span></div>
+            <div class="fact"><span>Scholar</span><span><a href="https://scholar.google.de/citations?user=3257tLgAAAAJ"
+                  target="_blank" rel="noopener">Google Scholar</a></span></div>
+            <div class="fact"><span>Institutional page</span><span><a
+                  href="https://www.cg.tuwien.ac.at/staff/ChristianFreude" target="_blank"
+                  rel="noopener">cg.tuwien.ac.at</a></span></div>
+            <div class="fact"><span>Based in</span><span>Vienna, Austria</span></div>
+          </div>
+        </div>
+        <div class="focus">
+          <div class="fcard">
+            <h3>Monte Carlo Rendering</h3>
+            <p>Statistical error reduction, denoising, and quality metrics for path-traced imagery.</p>
+          </div>
+          <div class="fcard">
+            <h3>Thermal Simulation</h3>
+            <p>Precomputed and inverse radiative heat transport for physically based thermal effects.</p>
+          </div>
+          <div class="fcard">
+            <h3>Real-Time PBR</h3>
+            <p>Separable subsurface scattering and material models for real-time rendering.</p>
+          </div>
+          <div class="fcard">
+            <h3>Cinematography</h3>
+            <p>Stereoscopic film production, cinematography, and visual effects in analog and rendering-based workflows.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="publications">
+      <div class="wrap">
+        <div class="sec-label">Selected Work</div>
+        <h2>Publications</h2>
+        <div class="filters" id="filters"></div>
+        <div class="pubs" id="pubgrid"></div>
+        <div class="mini" id="othergrid"></div>
+      </div>
+    </section>
+
+    <section id="code">
+      <div class="wrap">
+        <div class="sec-label">Open Source</div>
+        <h2>Code</h2>
+        <p class="sec-intro">Research code and tools from <a href="https://github.com/cfreude" target="_blank"
+            rel="noopener">github.com/cfreude</a>.</p>
+        <div class="repos" id="repogrid"></div>
+      </div>
+    </section>
+
+    <section id="cv">
+      <div class="wrap">
+        <div class="sec-label">Background</div>
+        <h2>CV Highlights</h2>
+        <div class="tl-grid">
+          <div>
+            <h3 style="font-size:15px;color:var(--mut);margin-bottom:22px">Education &amp; Experience</h3>
+            <div class="tl">
+              <div class="tl-item">
+                <div class="t">2015 — now</div>
+                <h3>Project Assistant / PhD Student</h3>
+                <div class="s">Institute of Visual Computing &amp; Human-Centered Technology, TU Wien · FWF project <a
+                    href="https://www.cg.tuwien.ac.at/research/projects/PathGuideWWTF" target="_blank"
+                    rel="noopener">“Toward Optimal Path Guiding”</a> (2023–27)</div>
+              </div>
+              <div class="tl-item">
+                <div class="t">2021 — 2024</div>
+                <h3>Unstable Bodies — Research Project</h3>
+                <div class="s">Academy of Fine Arts Vienna (Akbild) &amp; TU Wien · <a
+                    href="https://www.cg.tuwien.ac.at/research/projects/Unbest%C3%A4ndige-K%C3%B6rper" target="_blank"
+                    rel="noopener">Project page</a></div>
+              </div>
+              <div class="tl-item">
+                <div class="t">2015 — 2017</div>
+                <h3>Intra-Space — Research Project</h3>
+                <div class="s">Akbild &amp; TU Wien — architectural space as dialogical aesthetic · <a
+                    href="https://www.cg.tuwien.ac.at/research/projects/INTRA-SPACE" target="_blank"
+                    rel="noopener">Project page</a></div>
+              </div>
+              <div class="tl-item">
+                <div class="t">2011 — 2015</div>
+                <h3>MSc Visual Computing</h3>
+                <div class="s">TU Wien · Thesis: <a href="https://doi.org/10.34726/hss.2014.23639" target="_blank"
+                    rel="noopener">Extending Separable Subsurface Scattering to Arbitrary Materials</a></div>
+              </div>
+              <div class="tl-item">
+                <div class="t">2008 — 2011</div>
+                <h3>BSc Media Informatics</h3>
+                <div class="s">TU Wien</div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <h3 style="font-size:15px;color:var(--mut);margin-bottom:22px">Awards &amp; Recognition</h3>
+            <div class="tl">
+              <div class="tl-item">
+                <div class="t">2024</div>
+                <h3>Special Mention (Short Film) — Pardo Verde, Locarno Film Festival</h3>
+                <div class="s">Revolving Rounds · <a href="https://www.imdb.com/title/tt32880217/" target="_blank"
+                    rel="noopener">IMDb</a> · <a href="https://sixpackfilm.com/en/catalogue/2958" target="_blank"
+                    rel="noopener">sixpackfilm</a></div>
+              </div>
+              <div class="tl-item">
+                <div class="t">2017</div>
+                <h3>VC CultTech Hackathon — Winner</h3>
+                <div class="s">Category “Vienna State Opera challenge” (with M. Ilicik) · <a
+                    href="https://www.cg.tuwien.ac.at/news/2017-09-22-vc-culttech-hackathon-winner-category-vienna-state-opera-challenge"
+                    target="_blank" rel="noopener">Announcement</a></div>
+              </div>
+              <div class="tl-item">
+                <div class="t">2016</div>
+                <h3>OCG Förderpreis</h3>
+                <div class="s">Austrian Computer Society — outstanding graduate · <a href="https://ocg.at/fp"
+                    target="_blank" rel="noopener">Hall of Fame</a></div>
+              </div>
+              <div class="tl-item">
+                <div class="t">2015</div>
+                <h3>Distinguished Young Alumnus Award</h3>
+                <div class="s">Faculty of Informatics, TU Wien · <a href="https://informatics.tuwien.ac.at/news/1098"
+                    target="_blank" rel="noopener">EPILOG 2015</a></div>
+              </div>
+            </div>
+            <p style="margin-top:34px"><a class="btn" href="assets/cv.pdf" target="_blank" rel="noopener">Full CV (PDF)
+                →</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <small>© <span id="yr"></span> Christian Freude · Vienna</small>
+      <div class="fl">
+        <a href="https://github.com/cfreude" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://orcid.org/0000-0002-4224-4105" target="_blank" rel="noopener">ORCID</a>
+        <a href="https://scholar.google.de/citations?user=3257tLgAAAAJ" target="_blank" rel="noopener">Scholar</a>
+        <a href="https://www.cg.tuwien.ac.at/staff/ChristianFreude" target="_blank" rel="noopener">TU Wien</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const DATA = { "pubs": [{ "id": "sakai-2026-mm", "title": "Metalog Materials", "year": "2026", "venue": "ACM Transactions on Graphics 45(4) · SIGGRAPH", "tags": ["mc"], "code": null, "pdf": "https://www.cg.tuwien.ac.at/research/publications/2026/sakai-2026-mm/sakai-2026-mm-paper.pdf", "project": "https://www.cg.tuwien.ac.at/MM", "img": "assets/img/sakai-2026-mm.png", "authors": ["Hiroyuki Sakai", "Saip Can Hasbay", "Christian Freude", "Michael Wimmer", "David Hahn"] }, { "id": "mao-2026-rsd", "title": "Rendering Synthetic Defects for Learning‐Based Industrial Inspection", "year": "2026", "venue": "Computer Graphics Forum 45(5) · Eurographics", "tags": ["mc"], "code": null, "pdf": null, "project": null, "img": "assets/img/mao-2026-rsd.png", "authors": ["Runzhou Mao", "Hiroyuki Sakai", "Christian Freude", "Christoph Garth", "Petra Gospodnetić", "Juraj Fulir"], "doi": "https://doi.org/10.1111/cgf.70550" }, { "id": "sakai-2025-stater", "title": "Statistical Error Reduction for Monte Carlo Rendering", "year": "2025", "venue": "SIGGRAPH Asia 2025", "tags": ["mc"], "code": null, "pdf": "https://www.cg.tuwien.ac.at/research/publications/2025/sakai-2025-stater/sakai-2025-stater-paper.pdf", "project": "https://www.cg.tuwien.ac.at/StatER", "img": "assets/img/sakai-2025-stater.png", "authors": ["Hiroyuki Sakai", "Christian Freude", "Michael Wimmer", "David Hahn"], "doi": "https://doi.org/10.1145/3757377.3763995" }, { "id": "freude-2025-ras", "title": "Revisiting Analog Stereoscopic Film", "year": "2025", "venue": "ACM/EG EXPRESSIVE + WICED 2025", "tags": ["film"], "code": null, "pdf": "https://www.cg.tuwien.ac.at/research/publications/2025/freude-2025-ras/freude-2025-ras-paper.pdf", "project": null, "img": "assets/img/freude-2025-ras.png", "authors": ["Christian Freude", "C. Jauernik", "J. Lurf", "R. Suppin", "Michael Wimmer"] }, { "id": "freude-2025-iso", "title": "Inverse Simulation of Radiative Thermal Transport", "year": "2025", "venue": "Computer Graphics Forum 44(2) · EuroVis", "tags": ["thermal", "inv"], "code": "https://github.com/cfreude/inverse-radiative-thermal-transport", "pdf": "https://www.cg.tuwien.ac.at/research/publications/2025/freude-2025-iso/freude-2025-iso-paper.pdf", "project": null, "img": "assets/img/freude-2025-iso.png", "authors": ["Christian Freude", "Lukas Lipp", "Matthias Zezulka", "Florian Rist", "Michael Wimmer", "David Hahn"], "doi": "https://doi.org/10.1111/cgf.70048" }, { "id": "sakai-2024-asa", "title": "A Statistical Approach to Monte Carlo Denoising", "year": "2024", "venue": "SIGGRAPH Asia 2024", "tags": ["mc"], "code": null, "pdf": "https://www.cg.tuwien.ac.at/research/publications/2024/sakai-2024-asa/sakai-2024-asa-paper.pdf", "project": "https://www.cg.tuwien.ac.at/StatMC", "img": "assets/img/sakai-2024-asa.png", "authors": ["Hiroyuki Sakai", "Christian Freude", "Thomas Auzinger", "David Hahn", "Michael Wimmer"] }, { "id": "freude-2023-prh", "title": "Precomputed radiative heat transport for efficient thermal simulation", "year": "2023", "venue": "Computer Graphics Forum 42(7) · Eurographics", "tags": ["thermal"], "code": "https://github.com/cfreude/precomputed-radiative-heat-transport", "pdf": "https://www.cg.tuwien.ac.at/research/publications/2023/freude-2023-prh/freude-2023-prh-paper.pdf", "project": null, "img": "assets/img/freude-2023-prh.png", "authors": ["Christian Freude", "David Hahn", "Florian Rist", "Lukas Lipp", "Michael Wimmer"], "doi": "https://doi.org/10.1111/cgf.14957" }, { "id": "freude-2023-sem", "title": "Sampling-Distribution-Based Evaluation for Monte Carlo Rendering", "year": "2023", "venue": "VISIGRAPH 2023", "tags": ["mc"], "code": "https://github.com/cfreude/Sampling-Distribution-Based-Evaluation-for-Monte-Carlo-Rendering", "pdf": "https://www.cg.tuwien.ac.at/research/publications/2023/freude-2023-sem/freude-2023-sem-paper.pdf", "project": null, "img": "assets/img/freude-2023-sem.png", "authors": ["Christian Freude", "Hiroyuki Sakai", "Karoly Zsolnai-Fehér", "Michael Wimmer"], "doi": "https://doi.org/10.5220/0011886300003417" }, { "id": "brugger-2020-tdp", "title": "Test Scene Design for Physically Based Rendering", "year": "2020", "venue": "arXiv preprint", "tags": ["pbr"], "code": null, "pdf": "https://www.cg.tuwien.ac.at/research/publications/2020/brugger-2020-tdp/brugger-2020-tdp-paper.pdf", "project": "https://arxiv.org/abs/2008.11657", "img": "assets/img/brugger-2020-tdp.png", "authors": ["Elias Brugger", "Christian Freude", "Michael Wimmer"] }, { "id": "Jimenez_SSS_2015", "title": "Separable Subsurface Scattering", "year": "2015", "venue": "Computer Graphics Forum 34(6)", "tags": ["pbr", "rt"], "code": null, "pdf": "https://www.cg.tuwien.ac.at/research/publications/2015/Jimenez_SSS_2015/Jimenez_SSS_2015-paper.pdf", "project": null, "img": "assets/img/Jimenez_SSS_2015.png", "authors": ["Jorge Jimenez", "Karoly Zsolnai-Fehér", "Adrian Jarabo", "Christian Freude", "Thomas Auzinger", "Xian-Chun Wu", "Javier van der Pahlen", "Michael Wimmer", "Diego Gutierrez"], "doi": "https://doi.org/10.1111/cgf.12529" }, { "id": "Freude_MSc", "title": "Extending Separable Subsurface Scattering to Arbitrary Materials", "year": "2015", "venue": "Master Thesis, TU Wien", "tags": ["pbr", "rt"], "code": null, "pdf": "https://www.cg.tuwien.ac.at/research/publications/2015/Freude_MSc/Freude_MSc-thesis.pdf", "project": null, "img": "assets/img/Freude_MSc.png", "authors": ["Christian Freude"] }], "other": [] };
+
+    const TAGS = { all: 'All', mc: 'Monte Carlo', thermal: 'Thermal', pbr: 'PBR / Materials', rt: 'Real-Time', film: 'Cinematography' };
+
+    /* email obfuscation */
+    (function () {
+      const u = 'christian.freude', d = 'gmx.at', b = document.getElementById('mailbtn');
+      b.href = 'mai' + 'lto:' + u + '@' + d;
+    })();
+    document.getElementById('yr').textContent = new Date().getFullYear();
+
+    function fmtAuthors(authors) {
+      const shown = authors.slice(0, 5);
+      let s = shown.map(a => a === 'Christian Freude' ? '<b>Christian Freude</b>' : a).join(', ');
+      if (authors.length > 5) s += ' et al.';
+      return s;
+    }
+
+    /* publications */
+    const grid = document.getElementById('pubgrid');
+    function render(filter) {
+      grid.innerHTML = '';
+      for (const p of DATA.pubs) {
+        if (filter !== 'all' && !p.tags.includes(filter)) continue;
+        const el = document.createElement('article');
+        el.className = 'pub';
+        let links = '';
+        if (p.pdf) links += `<a class="pl" href="${p.pdf}" target="_blank" rel="noopener">Paper</a>`;
+        if (p.project) links += `<a class="pl" href="${p.project}" target="_blank" rel="noopener">Project Page</a>`;
+        if (p.doi) links += `<a class="pl" href="${p.doi}" target="_blank" rel="noopener">DOI</a>`;
+        if (p.code) links += `<a class="pl code" href="${p.code}" target="_blank" rel="noopener">Code ↗</a>`;
+        el.innerHTML = `
+      <div class="thumb"><div class="bg" style="background-image:url('${p.img}')"></div><img src="${p.img}" alt="" loading="lazy"></div>
+      <div class="body">
+        <div class="badges"><span class="yr">${p.year}</span><span class="venue">${p.venue}</span></div>
+        <h3>${p.title}</h3>
+        <div class="authors">${fmtAuthors(p.authors)}</div>
+        <div class="plinks">${links}</div>
+      </div>`;
+        grid.appendChild(el);
+      }
+    }
+    const fbar = document.getElementById('filters');
+    for (const k of Object.keys(TAGS)) {
+      const b = document.createElement('button');
+      b.className = 'fbtn' + (k === 'all' ? ' on' : ''); b.textContent = TAGS[k];
+      b.onclick = () => { fbar.querySelectorAll('.fbtn').forEach(x => x.classList.remove('on')); b.classList.add('on'); render(k); };
+      fbar.appendChild(b);
+    }
+    render('all');
+
+    /* other works */
+    const og = document.getElementById('othergrid');
+    for (const p of DATA.other) {
+      const a = document.createElement('a');
+      a.href = p.pdf || '#'; a.target = '_blank'; a.rel = 'noopener';
+      a.innerHTML = `<img src="${p.img}" alt="" loading="lazy"><span><b style="color:var(--ink)">${p.title}</b> — ${p.venue}, ${p.year}</span>`;
+      og.appendChild(a);
+    }
+
+    /* repos: live from GitHub with static fallback */
+    const PINNED = [
+      ['precomputed-radiative-heat-transport', 'C++', 'Precomputed radiative heat transport for efficient thermal simulation (CGF 2023).'],
+      ['inverse-radiative-thermal-transport', 'C++', 'Inverse simulation of radiative thermal transport — recover emission and material properties from thermal observations (CGF 2025).'],
+      ['Sampling-Distribution-Based-Evaluation-for-Monte-Carlo-Rendering', 'Python', 'Sampling-distribution-based (R-Score) evaluation of Monte Carlo rendering results (VISIGRAPHY 2023).'],
+      ['precomputed-radiative-heat-transport-grasshopper', 'C#', 'Grasshopper/Rhino integration for precomputed radiative heat transport.'],
+      ['docker-ppg', 'Dockerfile', 'Docker setup for practical path guiding environments.'],
+    ];
+    const LANG_COLORS = { C: '#f34b7d', 'C++': '#f34b7d', 'C#': '#178600', Python: '#3572A5', Jupyter: '#DA5B0B', Dockerfile: 'none', TypeScript: '#3178c6' };
+    function repoCard(name, lang, desc, stars) {
+      return `<a class="repo" href="https://github.com/cfreude/${name}" target="_blank" rel="noopener">
+    <div class="rname mono">${name}</div>
+    <p>${desc || ''}</p>
+    <div class="meta"><span><span class="langdot" style="background:${LANG_COLORS[lang] || '#8b949e'}"></span>${lang || '—'}</span>${stars ? `<span>★ ${stars}</span>` : ''}</div>
+  </a>`;
+    }
+    const rg = document.getElementById('repogrid');
+    fetch('https://api.github.com/users/cfreude/repos?per_page=100&sort=updated')
+      .then(r => { if (!r.ok) throw 0; return r.json(); })
+      .then(repos => {
+        const map = Object.fromEntries(repos.map(r => [r.name, r]));
+        rg.innerHTML = PINNED.filter(([n]) => map[n])
+          .map(([n, lang, desc]) => repoCard(n, map[n].language || lang, map[n].description || desc, map[n].stargazers_count)).join('');
+      })
+      .catch(() => { rg.innerHTML = PINNED.map(([n, l, d]) => repoCard(n, l, d)).join(''); });
+  </script>
+  <script>
+    // Robust in-page navigation: some browsers/conditions never scroll on fragment
+    // links when CSS smooth-scroll is active, so handle the click explicitly.
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href^="#"]');
+      if (!a) return;
+      const id = a.getAttribute('href').slice(1);
+      const t = document.getElementById(id);
+      if (!t) return;
+      e.preventDefault();
+      const navH = document.querySelector('nav')?.getBoundingClientRect().height || 64;
+      const top = Math.max(0, t.getBoundingClientRect().top + window.scrollY - navH - 12);
+      // Smooth-scroll, but if the environment never animates (throttled rAF,
+      // webviews, CSS smooth-scroll quirks) fall back to an instant jump.
+      const y0 = window.scrollY;
+      if (Math.abs(top - y0) < 2) { e.preventDefault(); return; }
+      e.preventDefault();
+      // 'instant' opts out of the CSS smooth animation, which can never run when
+      // the page throttles animations (hidden tabs, some webviews).
+      const jump = () => window.scrollTo({ top, behavior: 'instant' });
+      try { window.scrollTo({ top, behavior: 'smooth' }); }
+      catch (_) { jump(); return; }
+      setTimeout(() => {
+        if (Math.abs(window.scrollY - y0) < 2) jump();
+      }, 160);
+      if (location.hash !== '#' + id) history.pushState(null, '', '#' + id);
+    });
+    // On first load with a #hash, position instantly (skip CSS animation race)
+    if (location.hash) {
+      const t = document.getElementById(location.hash.slice(1));
+      if (t) t.scrollIntoView({ behavior: 'instant' });
+    }
+  </script>
+</body>
+
+</html>
